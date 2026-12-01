@@ -1,0 +1,75 @@
+x-api: &api
+  build: ./apps/api
+  environment: &api-env
+    DATABASE_URL: postgresql+psycopg://siqaya:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres/siqaya
+    SECURE_COOKIE: ${SECURE_COOKIE:-true}
+    REDIS_URL: redis://redis:6379/0
+    SIQAYA_WEB_ORIGIN: ${SIQAYA_WEB_ORIGIN:-http://localhost:3000}
+    MQTT_PUBLIC_HOST: ${MQTT_PUBLIC_HOST:-}
+    MQTT_PUBLIC_PORT: ${MQTT_PUBLIC_PORT:-8883}
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: siqaya
+      POSTGRES_USER: siqaya
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD","pg_isready","-U","siqaya"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+  migrate:
+    <<: *api
+    command: ["alembic","upgrade","head"]
+  api:
+    <<: *api
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+  web:
+    build: ./apps/web
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - api
+    restart: unless-stopped
+  mqtt:
+    image: eclipse-mosquitto:2
+    ports:
+      - "${MQTT_BIND_ADDRESS:-127.0.0.1}:8883:8883"
+    volumes:
+      - "./infrastructure/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"
+      - "./infrastructure/mosquitto/siqaya.acl:/mosquitto/config/siqaya.acl:ro"
+      - "./infrastructure/mosquitto/runtime:/runtime:ro"
+    restart: unless-stopped
+  iot-worker:
+    <<: *api
+    command: ["python","-m","app.worker"]
+    environment:
+      <<: *api-env
+      MQTT_HOST: mqtt
+      MQTT_CA_FILE: /tls/ca.crt
+      MQTT_WORKER_USERNAME: ingest-worker
+      MQTT_WORKER_PASSWORD: ${MQTT_WORKER_PASSWORD:?Set MQTT_WORKER_PASSWORD}
+    volumes:
+      - "./infrastructure/mosquitto/runtime/ca.crt:/tls/ca.crt:ro"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      mqtt:
+        condition: service_started
+    restart: unless-stopped
+volumes:
+  postgres:

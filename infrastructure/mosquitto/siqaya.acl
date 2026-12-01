@@ -1,0 +1,9 @@
+user ingest-worker
+topic read siqaya/v1/devices/+/telemetry
+topic read siqaya/v1/devices/+/demo-ack
+topic write siqaya/v1/devices/+/demo-command
+
+pattern write siqaya/v1/devices/%u/telemetry
+pattern write siqaya/v1/devices/%u/availability
+pattern read siqaya/v1/devices/%u/demo-command
+pattern write siqaya/v1/devices/%u/demo-ack

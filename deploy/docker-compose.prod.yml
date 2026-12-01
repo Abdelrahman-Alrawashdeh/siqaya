@@ -1,0 +1,193 @@
+# SIQAYA production stack: HTTPS web + API + ingest worker + MQTT broker with automatic device accounts.
+#
+#   python deploy/bootstrap.py --domain siqaya.example.com --mqtt-host mqtt.siqaya.example.com
+#   docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env.production up -d --build
+#
+# Not yet exercised on a real server - see deploy/README.md for the acceptance checklist.
+name: siqaya
+x-api: &api
+  build: ../apps/api
+  restart: unless-stopped
+  environment: &api-env
+    DATABASE_URL: postgresql+psycopg://siqaya:${POSTGRES_PASSWORD:?run deploy/bootstrap.py}@postgres/siqaya
+    REDIS_URL: redis://redis:6379/0
+    SECURE_COOKIE: "true"
+    SIQAYA_WEB_ORIGIN: https://${SIQAYA_DOMAIN:?run deploy/bootstrap.py}
+    SIQAYA_PUBLIC_URL: https://${SIQAYA_DOMAIN}
+    MQTT_PUBLIC_HOST: ${MQTT_PUBLIC_HOST:?run deploy/bootstrap.py}
+    MQTT_PUBLIC_PORT: "8883"
+    MQTT_ADMIN_HOST: mqtt
+    MQTT_ADMIN_PORT: "8883"
+    MQTT_ADMIN_USERNAME: siqaya-admin
+    MQTT_ADMIN_PASSWORD: ${MQTT_ADMIN_PASSWORD:?run deploy/bootstrap.py}
+    MQTT_CA_FILE: /tls/ca.crt
+    SMTP_HOST: ${SMTP_HOST:-}
+    SMTP_PORT: ${SMTP_PORT:-587}
+    SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
+    SMTP_USERNAME: ${SMTP_USERNAME:-}
+    SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+    SMTP_FROM: ${SMTP_FROM:-}
+  volumes:
+    - ./runtime/ca.crt:/tls/ca.crt:ro
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: siqaya
+      POSTGRES_USER: siqaya
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run deploy/bootstrap.py}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "siqaya"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]   # only a live-update relay; nothing here is the system of record
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  mqtt:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    ports:
+      - "8883:8883"                     # the only port devices need; open it in the firewall
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./runtime:/runtime:ro
+      - ./runtime/dynsec:/mosquitto/data
+      - mqtt-persist:/mosquitto/persist
+    environment:
+      MQTT_ADMIN_PASSWORD: ${MQTT_ADMIN_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -h 127.0.0.1 -p 8883 --cafile /runtime/ca.crt -u siqaya-admin -P \"$$MQTT_ADMIN_PASSWORD\" -t '$$SYS/broker/uptime' -C 1 -W 3 >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 6s
+      retries: 6
+      start_period: 15s
+
+  migrate:
+    <<: *api
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  mqtt-init:                            # creates the worker's broker account through the control channel; safe to repeat
+    <<: *api
+    restart: "no"
+    command:
+      - python
+      - -c
+      - |
+        import os, time
+        from app import broker
+        for attempt in range(30):
+            try:
+                broker.ensure_worker(os.environ["MQTT_WORKER_PASSWORD"]); print("worker account ready"); break
+            except Exception as error:
+                print("broker not ready:", type(error).__name__); time.sleep(2)
+        else:
+            raise SystemExit(1)
+    environment:
+      <<: *api-env
+      MQTT_WORKER_PASSWORD: ${MQTT_WORKER_PASSWORD:?run deploy/bootstrap.py}
+    depends_on:
+      mqtt:
+        condition: service_healthy
+
+  api:
+    <<: *api
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      mqtt:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  worker:
+    <<: *api
+    command: ["python", "-m", "app.worker"]
+    environment:
+      <<: *api-env
+      MQTT_HOST: mqtt
+      MQTT_WORKER_USERNAME: ingest-worker
+      MQTT_WORKER_PASSWORD: ${MQTT_WORKER_PASSWORD:?run deploy/bootstrap.py}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      mqtt-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  web:
+    build: ../apps/web
+    restart: unless-stopped
+    depends_on:
+      - api
+
+  caddy:                                # terminates HTTPS (certificates are obtained and renewed automatically)
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SIQAYA_DOMAIN: ${SIQAYA_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - web
+      - api
+
+  backup:                               # nightly database dump, kept for BACKUP_KEEP_DAYS days
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./backups:/backups
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          stamp=$$(date +%Y%m%d-%H%M%S)
+          if pg_dump -h postgres -U siqaya -Fc siqaya > /backups/siqaya-$$stamp.dump.part; then
+            mv /backups/siqaya-$$stamp.dump.part /backups/siqaya-$$stamp.dump
+            echo "backup siqaya-$$stamp.dump written"
+          else
+            echo "backup FAILED" >&2
+          fi
+          find /backups \( -name 'siqaya-*.dump' -o -name '*.part' \) -mtime +$$BACKUP_KEEP_DAYS -delete
+          sleep 86400
+        done
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres:
+  mqtt-persist:
+  caddy-data:
+  caddy-config:

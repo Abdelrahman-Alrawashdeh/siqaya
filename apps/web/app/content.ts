@@ -1,0 +1,17 @@
+export const pages = {
+  platform: {title:'Know what your fields need.', label:'Platform', description:'Bring device readings and farm organization into one workspace. Follow growing conditions by farm, zone and device.', points:['Environmental monitoring','Device telemetry and history','Farm and growing zone management']},
+  technology: {title:'Intelligence begins at the soil.', label:'Technology', description:'SIQAYA Edge combines environmental sensing and local irrigation rules with a native MQTT telemetry path.', points:['Soil moisture, temperature and tank sensing','Local irrigation interlocks','Versioned device telemetry']},
+  solutions: {title:'Built around the growing zone.', label:'Solutions', description:'Organize environmental observations around the areas you manage, from a single greenhouse to multiple monitored sites.', points:['Greenhouses','Field irrigation','Research and demonstration plots']},
+  sustainability: {title:'Observe first. Irrigate with intent.', label:'Sustainability', description:'Soil and tank readings help operators understand conditions before applying water. Local controls account for absorption time and water availability.', points:['Measure soil moisture','Allow time for absorption','Review readings over time']},
+  about: {title:'Engineering for the conditions growers face.', label:'About', description:'SIQAYA brings together agricultural sensing, embedded controls and operational software.', points:['Environmental sensing','Embedded irrigation controls','Agricultural software']},
+  contact: {title:'Plan your SIQAYA deployment.', label:'Contact', description:'For help accessing a workspace or connecting a device, contact your SIQAYA organization administrator.', points:['Workspace access','Device onboarding','Deployment and support']},
+} as const
+
+export const arabicPages:Record<keyof typeof pages,{title:string,label:string,description:string,points:string[]}> = {
+  platform:{title:'اعرف ما تحتاجه حقولك',label:'المنصة',description:'نظّم مزارعك وتابع قياسات الأجهزة وظروف الزراعة حسب المزرعة والمنطقة والجهاز من مساحة عمل واحدة.',points:['المراقبة البيئية','قياسات الأجهزة وسجلّها','إدارة المزارع ومناطق الزراعة']},
+  technology:{title:'الزراعة الدقيقة تبدأ من التربة',label:'التقنية',description:'يجمع جهاز سقاية الطرفي بين الاستشعار البيئي وقواعد الري المحلية وإرسال القياسات مباشرة عبر MQTT.',points:['قياس رطوبة التربة والحرارة ومستوى الخزان','ضوابط أمان الري المحلية','بروتوكول قياسات بإصدارات محددة']},
+  solutions:{title:'حلول تبدأ من منطقة الزراعة',label:'الحلول',description:'تابع ظروف الزراعة في المواقع التي تديرها، من بيت محمي واحد إلى عدة مواقع مزوّدة بأجهزة رصد.',points:['البيوت المحمية','ري الحقول','قطع الأراضي البحثية والتجريبية']},
+  sustainability:{title:'راقب التربة قبل أن ترويها',label:'الاستدامة',description:'توضح قياسات التربة والخزان ظروف الزراعة قبل الري. تراعي ضوابط الري المحلية وقت امتصاص التربة للماء والكمية المتاحة.',points:['قياس رطوبة التربة','إتاحة الوقت للامتصاص','مراجعة القياسات بمرور الوقت']},
+  about:{title:'هندسة تستجيب لظروف المزارعين',label:'عن سقاية',description:'تجمع سقاية بين الاستشعار الزراعي وأنظمة التحكم المدمجة وبرمجيات التشغيل.',points:['الاستشعار البيئي','التحكم المدمج في الري','البرمجيات الزراعية']},
+  contact:{title:'خطّط لتشغيل سقاية في مزرعتك',label:'تواصل معنا',description:'للمساعدة في الدخول إلى مساحة العمل أو توصيل جهاز، تواصل مع مسؤول سقاية في مؤسستك.',points:['الوصول إلى مساحة العمل','ربط الأجهزة','التشغيل والدعم']},
+}

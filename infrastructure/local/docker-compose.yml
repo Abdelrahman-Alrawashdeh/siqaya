@@ -1,0 +1,19 @@
+# Local SIQAYA broker + Redis. API, worker and web run on the host (see scripts/siqaya-local.ps1).
+name: siqaya-local
+services:
+  mqtt:
+    image: eclipse-mosquitto:2
+    ports:
+      - "${MQTT_BIND_ADDRESS:-0.0.0.0}:8883:8883"
+    volumes:
+      - "./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"
+      - "./runtime:/runtime:ro"
+      - "./data:/mosquitto/data"
+      - "./persist:/mosquitto/persist"
+    restart: unless-stopped
+  redis:
+    image: redis:8-alpine
+    ports:
+      - "127.0.0.1:6379:6379"
+    command: ["redis-server","--save","","--appendonly","no"]
+    restart: unless-stopped

@@ -1,0 +1,67 @@
+/* SIQAYA design tokens — one semantic layer, two intentionally designed themes. */
+:root{
+  color-scheme:light;
+  --font-latin:'Manrope Variable','Manrope',system-ui,'Segoe UI',sans-serif;
+  --font-arabic:'IBM Plex Sans Arabic','Noto Sans Arabic',Tahoma,sans-serif;
+  --font:var(--font-latin);
+
+  /* surfaces */
+  --bg:#F8FAF6; --bg-sidebar:#FFFFFF; --surface:#FFFFFF; --surface-2:#F1F4EF; --elevated:#FFFFFF; --panel:#E7EBE3;
+  --border:#DCE3DC; --border-strong:#C3CDC4;
+  /* text */
+  --text:#142019; --text-2:#4B5A51; --muted:#58665D;
+  /* brand */
+  --forest:#245C38; --green:#347A42; --lime:#B7E94B;
+  --accent:#245C38; --accent-hover:#1B4A2D; --accent-ink:#FFFFFF; --accent-soft:#E4EFDF; --accent-text:#245C38;
+  --focus:#1F6FA8;
+  /* semantic */
+  --success:#236F31; --warning:#80520B; --critical:#AE2E2E; --critical-solid:#AE2E2E; --info:#165F8C;
+  --success-bg:#E5F2E3; --warning-bg:#F8EBD2; --critical-bg:#FAE3E3; --info-bg:#DEEEF6;
+  --c-water:#1F8FBF; --c-soil:#5F8E1E; --c-humidity:#2E97AE; --c-temp:#B97410; --c-ph:#7E58B5; --c-light:#9C8210;
+  /* public hero media is always dark photography, so overlay text stays light */
+  --media-ink:#F4F8F2;
+
+  --shadow-1:0 1px 2px rgb(20 32 25 / .06),0 1px 1px rgb(20 32 25 / .04);
+  --shadow-2:0 8px 28px -10px rgb(20 40 28 / .22),0 2px 6px rgb(20 32 25 / .06);
+  --shadow-3:0 28px 70px -24px rgb(16 40 26 / .38);
+
+  --r-sm:8px; --r-md:12px; --r-lg:18px; --r-pill:999px;
+  --ease:cubic-bezier(.22,.61,.36,1); --ease-out:cubic-bezier(.16,1,.3,1); --ease-io:cubic-bezier(.65,0,.35,1);
+  --t-instant:100ms; --t-micro:150ms; --t-std:220ms; --t-page:300ms; --t-drawer:300ms; --t-reveal:600ms;
+  --gutter:clamp(18px,4.2vw,72px);
+  --header-h:76px;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--dark-tokens:1}}
+:root[data-theme=dark],
+:root[data-theme=dark] body{color-scheme:dark}
+
+/* Dark enterprise palette */
+:root[data-theme=dark]{
+  --bg:#091014; --bg-sidebar:#0B1418; --surface:#0E181D; --surface-2:#122025; --elevated:#132127; --panel:#182A30;
+  --border:#1D2D33; --border-strong:#2D4147;
+  --text:#F1F5F2; --text-2:#B4C2BE; --muted:#8A9D9B;
+  --accent:#9BD82C; --accent-hover:#C5F35A; --accent-ink:#0B1419; --accent-soft:#1B3014; --accent-text:#B5EB4A;
+  --focus:#6CC4F0;
+  --success:#65B85A; --warning:#E3A23A; --critical:#E86A6A; --critical-solid:#B4302F; --info:#4BA7D5;
+  --success-bg:#1B3320; --warning-bg:#3A2D14; --critical-bg:#3D1D1F; --info-bg:#14303D;
+  --c-water:#38A9D8; --c-soil:#89BD39; --c-humidity:#59BDD4; --c-temp:#E5A044; --c-ph:#AC88D5; --c-light:#DDBD45;
+  --shadow-1:0 1px 0 rgb(255 255 255 / .03) inset,0 1px 2px rgb(0 0 0 / .4);
+  --shadow-2:0 10px 30px -12px rgb(0 0 0 / .6);
+  --shadow-3:0 30px 80px -24px rgb(0 0 0 / .7);
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme]){
+    --bg:#091014; --bg-sidebar:#0B1418; --surface:#0E181D; --surface-2:#122025; --elevated:#132127; --panel:#182A30;
+    --border:#1D2D33; --border-strong:#2D4147;
+    --text:#F1F5F2; --text-2:#B4C2BE; --muted:#8A9D9B;
+    --accent:#9BD82C; --accent-hover:#C5F35A; --accent-ink:#0B1419; --accent-soft:#1B3014; --accent-text:#B5EB4A;
+    --focus:#6CC4F0;
+    --success:#65B85A; --warning:#E3A23A; --critical:#E86A6A; --critical-solid:#B4302F; --info:#4BA7D5;
+    --success-bg:#1B3320; --warning-bg:#3A2D14; --critical-bg:#3D1D1F; --info-bg:#14303D;
+    --c-water:#38A9D8; --c-soil:#89BD39; --c-humidity:#59BDD4; --c-temp:#E5A044; --c-ph:#AC88D5; --c-light:#DDBD45;
+    --shadow-1:0 1px 0 rgb(255 255 255 / .03) inset,0 1px 2px rgb(0 0 0 / .4);
+    --shadow-2:0 10px 30px -12px rgb(0 0 0 / .6);
+    --shadow-3:0 30px 80px -24px rgb(0 0 0 / .7);
+  }
+}
+:root[lang=ar],.locale-ar{--font:var(--font-arabic)}
