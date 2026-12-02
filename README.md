@@ -39,6 +39,8 @@ The field device is a compact planter designed and 3D printed for SIQAYA: a soil
 | --- | --- |
 | <img src="docs/hardware/siqaya-unit.jpg" alt="The SIQAYA unit with herbs growing" height="340" /> | <img src="docs/hardware/siqaya-unit-3d.jpg" alt="3D design of the SIQAYA unit" height="340" /> |
 
+**3D print files:** download the printable model of the unit (STL) from [Thingiverse](https://www.thingiverse.com/thing:7391510).
+
 ## Screenshots
 
 | Workspace overview | Live telemetry |
