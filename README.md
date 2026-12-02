@@ -1,5 +1,6 @@
 <div align="center">
 
+
 <img src="apps/web/public/brand/siqaya-mark.png" alt="SIQAYA" width="88" />
 
 # SIQAYA · سِقاية
@@ -209,7 +210,7 @@ npm run deploy:demo     # publishes to Cloudflare Pages (project "siqaya")
 | | |
 | --- | --- |
 | **Abdelrahman Alrawashdeh** | Full Stack Developer & Cybersecurity Engineer (lead) |
-| **Abdelrahman Alomari** | IoT |
+| **Abdelrahman Al-Omari** | IoT |
 
 ---
 
